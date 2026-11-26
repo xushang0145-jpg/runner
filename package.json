@@ -1,0 +1,16 @@
+{
+  "name": "mario-runner",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "《跳跳大冒险》抖音竖屏小游戏（内部代号 mario-runner）",
+  "scripts": {
+    "dev": "node tools/dev.js",
+    "build": "node tools/build.js",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.2",
+    "vitest": "^2.1.8"
+  }
+}

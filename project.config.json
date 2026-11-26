@@ -1,0 +1,12 @@
+{
+  "miniprogramRoot": "dist/",
+  "projectname": "mario-runner",
+  "description": "《跳跳大冒险》v0.0.1",
+  "appid": "",
+  "setting": {
+    "es6": true,
+    "minified": false,
+    "urlCheck": false
+  },
+  "compileType": "game"
+}

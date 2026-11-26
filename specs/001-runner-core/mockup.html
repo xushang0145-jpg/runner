@@ -1,0 +1,873 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>《跳跳大冒险》v0.0.1 界面原型</title>
+<style>
+  :root{
+    --ink:#241A2E; --cream:#FFF4DC; --sky:#5C94FC; --sky-hi:#8FBBFF;
+    --ground:#C86B2E; --ground-dk:#8A4419; --grass:#52A447;
+    --gold:#FFC940; --red:#E5484D; --teal:#2BB3A3; --blue:#3B6FD4;
+    --violet:#1B1033; --panel:#1D1430; --line:#3A2A57;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;min-height:100%;background:#120C1F;color:var(--cream);
+    font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+  body{padding:0}
+  .stage{min-height:100vh;display:flex;gap:28px;align-items:center;justify-content:center;
+    padding:28px 20px;flex-wrap:wrap}
+
+  /* ---------- 手机外壳 ---------- */
+  .device{position:relative;width:360px;height:640px;box-sizing:content-box;
+    border:6px solid #33224D;border-radius:26px;overflow:hidden;background:var(--sky);
+    box-shadow:0 26px 70px rgba(0,0,0,.65),0 0 0 1px #000;flex:0 0 auto;
+    touch-action:none;user-select:none;-webkit-user-select:none;cursor:pointer}
+  .screen{position:absolute;inset:0;overflow:hidden}
+  canvas{position:absolute;inset:0;width:360px;height:640px;display:block;image-rendering:pixelated}
+
+  /* ---------- 通用层 ---------- */
+  .layer{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;
+    justify-content:center;padding:28px 24px;text-align:center}
+  .layer.on{display:flex}
+
+  /* ---------- HUD ---------- */
+  .hud{position:absolute;inset:0;display:none;pointer-events:none}
+  .hud.on{display:block}
+  .hud-score{position:absolute;top:20px;left:18px;background:rgba(36,26,46,.82);
+    border:2px solid var(--ink);border-radius:4px;padding:6px 10px;min-width:82px;text-align:left}
+  .hud-score b{display:block;font-size:9px;letter-spacing:2px;color:#C9B8E8;font-weight:700}
+  .hud-score span{font-size:20px;font-weight:800;letter-spacing:1px}
+  .hud-coin{position:absolute;top:20px;right:18px;display:flex;align-items:center;gap:6px;
+    background:rgba(36,26,46,.82);border:2px solid var(--ink);border-radius:4px;padding:6px 10px}
+  .hud-coin i{width:12px;height:14px;background:var(--gold);border:2px solid var(--ink);display:block}
+  .hud-coin span{font-size:17px;font-weight:800}
+  .hud-pause{position:absolute;top:54px;right:18px;width:34px;height:32px;display:flex;
+    align-items:center;justify-content:center;gap:4px;background:rgba(36,26,46,.82);
+    border:2px solid var(--ink);border-radius:4px;padding:0;cursor:pointer;pointer-events:auto}
+  .hud-pause i{width:5px;height:14px;background:var(--cream);display:block}
+  .hud-hint{position:absolute;left:0;right:0;bottom:26px;font-size:12px;letter-spacing:2px;
+    color:#FFF4DC;text-shadow:0 2px 0 rgba(0,0,0,.45);opacity:0;transition:opacity .5s}
+  .hud-hint.show{opacity:.92}
+
+  /* ---------- 启动页 ---------- */
+  #splash{justify-content:flex-end;padding-bottom:52px;
+    background:linear-gradient(180deg,rgba(27,16,51,0) 0%,rgba(27,16,51,.12) 38%,rgba(27,16,51,.92) 100%)}
+  .splash-top{position:absolute;top:56px;left:0;right:0}
+  .title{font-size:34px;line-height:1.15;font-weight:800;letter-spacing:2px;color:var(--cream);
+    text-shadow:3px 3px 0 var(--ink),7px 7px 0 rgba(0,0,0,.28)}
+  .title em{font-style:normal;color:var(--gold);display:block;font-size:38px}
+  .subtitle{margin-top:10px;font-size:11px;letter-spacing:3px;color:#D8C9F2}
+  .best-line{margin-top:18px;font-size:12px;letter-spacing:1px;color:#FFE9AE}
+  .best-line b{font-size:18px;color:var(--gold)}
+
+  /* ---------- 像素按钮 ---------- */
+  .btn{font-family:inherit;font-weight:800;font-size:15px;letter-spacing:2px;color:var(--ink);
+    background:var(--gold);border:3px solid var(--ink);border-radius:4px;padding:13px 22px;
+    box-shadow:0 5px 0 var(--ground-dk);cursor:pointer;transition:transform .05s,box-shadow .05s;
+    min-width:190px}
+  .btn:active{transform:translateY(4px);box-shadow:0 1px 0 var(--ground-dk)}
+  .btn.ghost{background:#2C2044;color:var(--cream);box-shadow:0 5px 0 #120C1F;border-color:var(--ink)}
+  .btn.small{min-width:0;font-size:12px;padding:9px 14px;letter-spacing:1px;box-shadow:0 3px 0 #120C1F}
+  .btn-row{display:flex;gap:10px;margin-top:10px}
+  .sound-toggle{margin-top:14px;background:rgba(36,26,46,.75);color:var(--cream);
+    border:2px solid var(--ink);border-radius:4px;padding:7px 14px;font-family:inherit;
+    font-size:11px;letter-spacing:2px;cursor:pointer}
+  .sound-toggle.on{color:var(--gold)}
+
+  /* ---------- 引导 ---------- */
+  #tutorial{background:rgba(18,12,31,.82);justify-content:center}
+  .tut-card{background:var(--cream);color:var(--ink);border:3px solid var(--ink);border-radius:6px;
+    padding:22px 20px 18px;box-shadow:0 8px 0 rgba(0,0,0,.35);width:100%;max-width:286px}
+  .tut-card h3{margin:0 0 6px;font-size:17px;letter-spacing:1px}
+  .tut-card p{margin:0;font-size:12px;line-height:1.7;color:#5A4A6B}
+  .tut-art{margin:14px 0 10px}
+  .tut-art svg{width:100%;height:86px;display:block}
+  .tut-bar{height:8px;background:#E4D7C8;border:2px solid var(--ink);border-radius:2px;overflow:hidden;
+    margin-top:14px}
+  .tut-bar i{display:block;height:100%;width:100%;background:var(--teal);transform-origin:left;
+    animation:count 3s linear forwards}
+  @keyframes count{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+  .tut-skip{margin-top:10px;font-size:11px;letter-spacing:2px;color:#7B6A8F}
+
+  /* ---------- 暂停 ---------- */
+  #pause{background:rgba(18,12,31,.86)}
+  .pause-title{font-size:26px;font-weight:800;letter-spacing:4px;text-shadow:3px 3px 0 var(--ink)}
+  .pause-sub{margin:10px 0 20px;font-size:11px;letter-spacing:2px;color:#C9B8E8}
+
+  /* ---------- 结束页 ---------- */
+  #over{background:rgba(18,12,31,.9);justify-content:center}
+  .over-card{width:100%;max-width:292px;background:var(--cream);color:var(--ink);
+    border:3px solid var(--ink);border-radius:6px;padding:22px 20px 20px;
+    box-shadow:0 8px 0 rgba(0,0,0,.4);position:relative}
+  .over-reason{font-size:11px;letter-spacing:3px;color:#8A7599}
+  .over-score{font-size:52px;font-weight:800;line-height:1;margin:6px 0 2px;letter-spacing:1px}
+  .over-unit{font-size:11px;letter-spacing:3px;color:#8A7599}
+  .over-grid{display:flex;justify-content:space-between;margin:16px 0 4px;
+    border-top:2px dashed #D9C9B6;padding-top:12px}
+  .over-cell{flex:1;text-align:center}
+  .over-cell b{display:block;font-size:9px;letter-spacing:2px;color:#8A7599;margin-bottom:4px}
+  .over-cell span{font-size:16px;font-weight:800}
+  .new-record{position:absolute;top:-13px;right:14px;background:var(--red);color:#fff;
+    font-size:10px;letter-spacing:2px;padding:5px 9px;border:2px solid var(--ink);
+    border-radius:3px;transform:rotate(3deg);display:none}
+  .new-record.on{display:block}
+  .over-actions{margin-top:16px;display:flex;flex-direction:column;gap:10px}
+  .over-actions .btn{width:100%}
+  .home-link{margin-top:12px;background:none;border:0;color:#6B5A7F;font-family:inherit;
+    font-size:11px;letter-spacing:2px;cursor:pointer;text-decoration:underline}
+
+  /* ---------- 提示条 ---------- */
+  .toast{position:absolute;left:50%;bottom:88px;transform:translate(-50%,12px);
+    background:rgba(36,26,46,.94);border:2px solid var(--ink);border-radius:4px;
+    padding:9px 16px;font-size:12px;letter-spacing:1px;opacity:0;pointer-events:none;
+    transition:opacity .25s,transform .25s;white-space:nowrap}
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+
+  /* ---------- 原型辅助 ---------- */
+  .safearea{position:absolute;inset:0;pointer-events:none;display:none;
+    border-top:22px solid rgba(255,61,110,.16);border-bottom:34px solid rgba(255,61,110,.16)}
+  .safearea.on{display:block}
+  .safearea::before,.safearea::after{content:"";position:absolute;left:0;right:0;
+    border-top:1px dashed #FF3D6E}
+  .safearea::before{top:0}
+  .safearea::after{bottom:0}
+  .device.annotate [data-hotspot]{outline:2px dashed #FF3D6E;outline-offset:2px;position:relative}
+  .device.annotate [data-hotspot]::after{content:attr(data-hotspot);position:absolute;
+    top:-16px;left:-2px;background:#FF3D6E;color:#fff;font-size:9px;letter-spacing:1px;
+    padding:1px 4px;border-radius:2px;white-space:nowrap;z-index:60}
+
+  /* ---------- 右侧控制台 ---------- */
+  .panel{width:300px;flex:0 0 auto;background:var(--panel);border:1px solid var(--line);
+    border-radius:10px;padding:18px;font-size:12px;line-height:1.65}
+  .panel h2{margin:0 0 4px;font-size:13px;letter-spacing:3px;color:#C9B8E8}
+  .panel h2 span{color:var(--gold)}
+  .panel .hint{margin:0 0 16px;font-size:11px;color:#8B7BA8}
+  .panel section{border-top:1px solid var(--line);padding:12px 0}
+  .panel section:first-of-type{border-top:0;padding-top:0}
+  .panel h3{margin:0 0 8px;font-size:10px;letter-spacing:2px;color:#7E6C9B;font-weight:700}
+  .pbtns{display:grid;grid-template-columns:1fr 1fr;gap:7px}
+  .pbtn{font-family:inherit;font-size:11px;letter-spacing:1px;color:var(--cream);
+    background:#2A1E44;border:1px solid #453364;border-radius:5px;padding:8px 6px;cursor:pointer}
+  .pbtn:hover{background:#352652}
+  .pbtn.active{background:var(--gold);color:var(--ink);border-color:var(--gold);font-weight:700}
+  .toggles{display:flex;flex-direction:column;gap:7px}
+  .tgl{display:flex;align-items:center;justify-content:space-between;cursor:pointer;
+    color:#C9B8E8;font-size:11px}
+  .tgl input{appearance:none;width:34px;height:18px;border-radius:9px;background:#3A2A57;
+    position:relative;cursor:pointer;transition:background .2s;margin:0}
+  .tgl input::after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;
+    border-radius:50%;background:#8B7BA8;transition:transform .2s,background .2s}
+  .tgl input:checked{background:#1F6F5F}
+  .tgl input:checked::after{transform:translateX(16px);background:var(--teal)}
+  .flow{font-size:11px;color:#A392BE;line-height:1.9}
+  .flow b{color:var(--cream);font-weight:700}
+  .flow i{font-style:normal;color:var(--gold)}
+  .note{margin-top:6px;font-size:10px;color:#6E5D8A;line-height:1.7}
+  @media (max-width:760px){.panel{width:360px}}
+</style>
+</head>
+<body>
+<div class="stage">
+  <!-- ============ 手机画面 ============ -->
+  <div class="device" id="app">
+    <div class="screen">
+      <canvas id="cv"></canvas>
+
+      <!-- HUD -->
+      <div class="hud" id="hud">
+        <div class="hud-score"><b>SCORE</b><span id="hudScore">0</span></div>
+        <div class="hud-coin"><i></i><span id="hudCoin">0</span></div>
+        <button class="hud-pause" id="pauseBtn" aria-label="暂停"><i></i><i></i></button>
+        <div class="hud-hint" id="hudHint">按住屏幕跳跃</div>
+      </div>
+
+      <!-- 启动页 -->
+      <section class="layer on" id="splash">
+        <div class="splash-top">
+          <div class="title">跳跳<em>大冒险</em></div>
+          <div class="subtitle">单键跳跃 · 无限奔跑</div>
+          <div class="best-line">最高分 <b id="splashBest">0</b></div>
+        </div>
+        <button class="btn" id="startBtn" data-hotspot="开始 → 游戏中">开始冒险</button>
+        <button class="sound-toggle on" id="soundBtn" data-hotspot="音效开关（持久化）">音效 ON</button>
+      </section>
+
+      <!-- 首次引导 -->
+      <section class="layer" id="tutorial">
+        <div class="tut-card">
+          <h3>按住屏幕跳跃</h3>
+          <p>按得越久，跳得越高；空中不能再次起跳。</p>
+          <div class="tut-art">
+            <svg viewBox="0 0 240 86" aria-hidden="true">
+              <line x1="10" y1="74" x2="230" y2="74" stroke="#241A2E" stroke-width="3"/>
+              <path d="M24 74 Q62 34 100 74" fill="none" stroke="#2BB3A3" stroke-width="3" stroke-dasharray="5 4"/>
+              <path d="M118 74 Q178 -14 236 74" fill="none" stroke="#E5484D" stroke-width="3" stroke-dasharray="5 4"/>
+              <text x="30" y="20" font-size="10" font-family="monospace" fill="#3B6FD4">短按 · 小跳</text>
+              <text x="150" y="24" font-size="10" font-family="monospace" fill="#E5484D">长按 · 大跳</text>
+            </svg>
+          </div>
+          <div class="tut-bar"><i></i></div>
+          <div class="tut-skip">3 秒后自动开始 · 点击跳过</div>
+        </div>
+      </section>
+
+      <!-- 暂停 -->
+      <section class="layer" id="pause">
+        <div class="pause-title">已暂停</div>
+        <div class="pause-sub">游戏已暂停，点击继续恢复</div>
+        <button class="btn" id="resumeBtn" data-hotspot="点击继续">点击继续</button>
+      </section>
+
+      <!-- 结束页 -->
+      <section class="layer" id="over">
+        <div class="over-card">
+          <div class="new-record" id="newRecord">NEW RECORD</div>
+          <div class="over-reason" id="ovReason">撞击障碍</div>
+          <div class="over-score" id="ovScore">0</div>
+          <div class="over-unit">本局得分</div>
+          <div class="over-grid">
+            <div class="over-cell"><b>金币</b><span id="ovCoins">0</span></div>
+            <div class="over-cell"><b>踩杀</b><span id="ovStomp">0</span></div>
+            <div class="over-cell"><b>最高分</b><span id="ovBest">0</span></div>
+          </div>
+          <div class="over-actions">
+            <button class="btn" id="restartBtn" data-hotspot="再来一局（≤1s 可操作）">再来一局</button>
+            <button class="btn ghost" id="shareBtn" data-hotspot="调起平台分享">分享成绩</button>
+          </div>
+          <button class="home-link" id="homeBtn">返回首页</button>
+        </div>
+      </section>
+
+      <div class="toast" id="toast"></div>
+      <div class="safearea" id="safearea"></div>
+    </div>
+  </div>
+
+  <!-- ============ 原型控制台 ============ -->
+  <aside class="panel">
+    <h2>控制台 <span>/ v0.0.1</span></h2>
+    <p class="hint">在手机画面内按住可真实起跳：按得越久跳得越高。下方按钮用于直接查看各状态。</p>
+
+    <section>
+      <h3>页面与状态</h3>
+      <div class="pbtns">
+        <button class="pbtn" data-goto="splash">启动页</button>
+        <button class="pbtn" data-goto="game">游戏中</button>
+        <button class="pbtn" data-goto="pause">暂停态</button>
+        <button class="pbtn" data-goto="over">结束页</button>
+      </div>
+    </section>
+
+    <section>
+      <h3>演示开关</h3>
+      <div class="toggles">
+        <label class="tgl">标记新纪录 <input type="checkbox" id="tglRecord"></label>
+        <label class="tgl">安全区参考线 <input type="checkbox" id="tglSafe"></label>
+        <label class="tgl">交互热区标注 <input type="checkbox" id="tglAnnot"></label>
+        <label class="tgl">音效 <input type="checkbox" id="tglMute" checked></label>
+      </div>
+    </section>
+
+    <section>
+      <h3>状态迁移</h3>
+      <div class="flow">
+        <b>启动页</b> → 开始 → <b>引导</b>（仅首次，3s）→ <b>游戏中</b><br>
+        <b>游戏中</b> → 碰撞 / 坠落 → <b>结束页</b> → 再来一局 → <b>游戏中</b><br>
+        <b>游戏中</b> → 点击暂停 / 切后台 → <b>暂停态</b> → 点击继续 → <b>游戏中</b>
+      </div>
+      <div class="note">对应 spec：FR-024 ~ FR-028、FR-022 ~ FR-023、FR-033。</div>
+    </section>
+
+    <section>
+      <h3>覆盖范围</h3>
+      <div class="flow">
+        启动页 · 首次引导 · 游戏 HUD · 暂停态 · 结束页（普通 / 新纪录）<br>
+        <span style="color:#7E6C9B">障碍：墙体 / 沟壑 / 火球 / 乌龟（可踩）</span>
+      </div>
+    </section>
+  </aside>
+</div>
+
+<script>
+(function(){
+  'use strict';
+
+  var $ = function(s){ return document.querySelector(s); };
+  var cv = $('#cv'), ctx = cv.getContext('2d');
+  var DPR = 2;
+  cv.width = 360 * DPR; cv.height = 640 * DPR;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+
+  // ---- 世界常量（对应规格 720×1280 的一半） ----
+  var W = 360, H = 640, GY = 470, PW = 24, PH = 32, PX = 110;
+  var GRAV = 1200, JUMP_V = -450, CUT_V = -240;
+  var CYCLE = 1600, GAP_X = 660, GAP_W = 76;
+
+  // ---- 本地存储（模拟平台存储） ----
+  var store = {
+    get: function(k, d){ try{ var v = localStorage.getItem(k); return v === null ? d : v; }catch(e){ return d; } },
+    set: function(k, v){ try{ localStorage.setItem(k, v); }catch(e){} }
+  };
+  var muted = store.get('ttdd_mute', '0') === '1';
+  var best = parseInt(store.get('ttdd_best', '0'), 10) || 0;
+  var seenTutorial = store.get('ttdd_tut', '0') === '1';
+
+  var S = {
+    mode: 'splash', worldX: 0, speed: 150, score: 0, coins: 0, stomps: 0,
+    p: { y: GY - PH, vy: 0, onGround: true },
+    shake: 0, particles: [], items: [], gapList: [], courseEnd: 200,
+    coyote: 0, bufferT: -999, t: 0, reason: '', forceRecord: false,
+    runStart: 0, endTimer: 0, tutTimer: 0
+  };
+
+  // ---------------- 音效（WebAudio 合成，无外部素材） ----------------
+  var actx = null;
+  function beep(freq, dur, type, vol){
+    if (muted) return;
+    try{
+      if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+      var o = actx.createOscillator(), g = actx.createGain();
+      o.type = type || 'square';
+      o.frequency.value = freq;
+      g.gain.value = vol || 0.05;
+      o.connect(g); g.connect(actx.destination);
+      var now = actx.currentTime;
+      g.gain.setValueAtTime(vol || 0.05, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + (dur || 0.1));
+      o.start(now); o.stop(now + (dur || 0.1));
+    }catch(e){}
+  }
+  function buzz(){ if (navigator.vibrate) { try{ navigator.vibrate(30); }catch(e){} } }
+
+  // ---------------- 画布绘制 ----------------
+  function rect(x, y, w, h, c){
+    ctx.fillStyle = c;
+    ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+  }
+
+  function drawSky(){
+    rect(0, 0, W, GY, '#5C94FC');
+    rect(0, GY - 120, W, 120, '#6FA8FF');
+    rect(0, GY - 56, W, 56, '#84B6FF');
+  }
+
+  function drawCloud(x, y, s){
+    var c = '#FFF8E8';
+    rect(x, y, 26 * s, 8 * s, c);
+    rect(x + 6 * s, y - 7 * s, 16 * s, 8 * s, c);
+    rect(x + 14 * s, y + 6 * s, 12 * s, 5 * s, c);
+  }
+
+  function drawClouds(){
+    var p = (S.worldX * 0.18) % 460;
+    drawCloud(30 - p, 96, 1);
+    drawCloud(210 - p, 68, 1.2);
+    drawCloud(340 - p, 130, 0.9);
+    drawCloud(490 - p, 84, 1.1);
+    drawCloud(660 - p, 118, 1);
+  }
+
+  function drawHills(){
+    var p1 = (S.worldX * 0.22) % 300;
+    var p2 = (S.worldX * 0.42) % 220;
+    var i;
+    for (i = -1; i < 3; i++){
+      var bx = i * 300 - p1;
+      ctx.fillStyle = '#2E7D46';
+      ctx.beginPath();
+      ctx.moveTo(bx, GY); ctx.lineTo(bx + 150, GY - 118); ctx.lineTo(bx + 300, GY);
+      ctx.closePath(); ctx.fill();
+    }
+    for (i = -1; i < 4; i++){
+      var cx = i * 220 - p2;
+      ctx.fillStyle = '#3E9C57';
+      ctx.beginPath();
+      ctx.moveTo(cx, GY); ctx.lineTo(cx + 96, GY - 62); ctx.lineTo(cx + 192, GY);
+      ctx.closePath(); ctx.fill();
+    }
+  }
+
+  function drawGround(){
+    rect(0, GY, W, H - GY, '#C86B2E');
+    rect(0, GY, W, 8, '#52A447');
+    rect(0, GY + 8, W, 3, '#3E8A36');
+    // 砖缝
+    var off = S.worldX % 32;
+    ctx.fillStyle = 'rgba(120,58,20,.55)';
+    for (var x = -off; x < W; x += 32){
+      ctx.fillRect(Math.round(x), GY + 12, 2, H - GY - 12);
+    }
+    for (var y = GY + 44; y < H; y += 34){
+      ctx.fillRect(0, y, W, 2);
+    }
+  }
+
+  function drawGaps(){
+    for (var i = 0; i < S.gapList.length; i++){
+      var g = S.gapList[i];
+      var gx = g.x - S.worldX;
+      if (gx > W + 40 || gx + g.w < -40) continue;
+      rect(gx, GY, g.w, H - GY, '#1B1033');
+      rect(gx, GY, 3, H - GY, '#8A4419');
+      rect(gx + g.w - 3, GY, 3, H - GY, '#8A4419');
+      rect(gx, GY, g.w, 6, '#120C1F');
+    }
+  }
+
+  function drawWall(o){
+    var x = o.x - S.worldX, y = GY - o.h;
+    if (x > W + 40 || x + o.w < -40) return;
+    rect(x, y, o.w, o.h, '#8A5A3C');
+    rect(x, y, o.w, 4, '#A9744F');
+    for (var r = 0; r < o.h; r += 16){
+      for (var c = 0; c < o.w; c += 16){
+        rect(x + c + 1, y + r + 1, 14, 14, (r / 16 + c / 16) % 2 ? '#96613F' : '#8A5A3C');
+      }
+    }
+    rect(x, y, 2, o.h, '#5E3A24');
+    rect(x + o.w - 2, y, 2, o.h, '#5E3A24');
+  }
+
+  function drawFireball(o){
+    var x = o.x - S.worldX + Math.sin(S.t * 2.4 + o.phase) * 16;
+    var y = GY - 22 + Math.sin(S.t * 3.1 + o.phase) * 8;
+    if (x > W + 40 || x < -40) return;
+    rect(x - 11, y - 4, 22, 14, '#FF7A1A');
+    rect(x - 8, y - 9, 16, 22, '#FF9C33');
+    rect(x - 4, y - 12, 8, 26, '#FFC940');
+    rect(x - 3, y - 2, 6, 6, '#FFF4DC');
+  }
+
+  function drawTurtle(o){
+    var x = o.x - S.worldX;
+    if (x > W + 40 || x < -40) return;
+    if (o.dead){
+      rect(x - 12, GY - 8, 24, 8, '#2F7F45');
+      return;
+    }
+    var y = GY - 24;
+    rect(x - 13, y, 26, 22, '#2F7F45');
+    rect(x - 13, y, 26, 5, '#49B863');
+    rect(x - 6, y + 6, 6, 6, '#256B39');
+    rect(x + 1, y + 6, 6, 6, '#256B39');
+    rect(x - 6, y + 14, 6, 5, '#256B39');
+    rect(x + 1, y + 14, 6, 5, '#256B39');
+    rect(x - 20, y + 8, 9, 11, '#FFC79E');
+    rect(x - 20, y + 6, 9, 4, '#2F7F45');
+    rect(x - 18, y + 11, 3, 3, '#241A2E');
+    rect(x + 10, GY - 3, 6, 3, '#FFC79E');
+  }
+
+  function drawCoin(o){
+    if (o.taken) return;
+    var x = o.x - S.worldX;
+    if (x > W + 30 || x < -30) return;
+    var y = o.y + Math.sin(S.t * 4 + o.x) * 2;
+    rect(x - 6, y - 8, 12, 16, '#BF8A16');
+    rect(x - 5, y - 7, 10, 14, '#FFC940');
+    rect(x - 2, y - 3, 4, 6, '#FFE9A8');
+  }
+
+  function drawPlayer(){
+    var x = PX, y = S.p.y;
+    if (S.mode === 'gameover' || S.mode === 'dying') { /* 仍绘制 */ }
+    // 帽子
+    rect(x + 5, y, 14, 6, '#FFC940');
+    rect(x + 3, y + 5, 18, 3, '#E0A21E');
+    // 脸
+    rect(x + 6, y + 7, 13, 11, '#FFC79E');
+    rect(x + 15, y + 10, 3, 3, '#241A2E');
+    rect(x + 8, y + 15, 6, 2, '#D98F63');
+    // 身体
+    rect(x + 5, y + 18, 15, 8, '#2BB3A3');
+    rect(x + 1, y + 18, 4, 7, '#FFC79E');
+    rect(x + 20, y + 18, 4, 7, '#FFC79E');
+    // 腿
+    if (S.p.onGround){
+      rect(x + 5, y + 26, 6, 6, '#3B6FD4');
+      rect(x + 14, y + 26, 6, 6, '#3B6FD4');
+      rect(x + 4, y + 31, 7, 2, '#241A2E');
+      rect(x + 13, y + 31, 7, 2, '#241A2E');
+    } else {
+      rect(x + 4, y + 25, 7, 5, '#3B6FD4');
+      rect(x + 15, y + 24, 7, 5, '#3B6FD4');
+    }
+  }
+
+  function drawParticles(){
+    for (var i = 0; i < S.particles.length; i++){
+      var p = S.particles[i];
+      ctx.globalAlpha = Math.max(0, p.life / p.max);
+      rect(p.x - S.worldX, p.y, p.s, p.s, '#FFF4DC');
+      ctx.globalAlpha = 1;
+    }
+  }
+
+  function draw(){
+    ctx.save();
+    if (S.shake > 0.2){
+      ctx.translate((Math.random() - 0.5) * S.shake, (Math.random() - 0.5) * S.shake);
+    }
+    drawSky();
+    drawClouds();
+    drawHills();
+    drawGround();
+    drawGaps();
+    for (var i = 0; i < S.items.length; i++){
+      var o = S.items[i];
+      if (o.type === 'wall') drawWall(o);
+      else if (o.type === 'fire') drawFireball(o);
+      else if (o.type === 'turtle') drawTurtle(o);
+      else if (o.type === 'coin') drawCoin(o);
+    }
+    drawPlayer();
+    drawParticles();
+    ctx.restore();
+  }
+
+  // ---------------- 关卡生成（图案循环 + 固定安全间距） ----------------
+  function spawnCycle(base){
+    S.items.push({ type: 'wall', x: base + 360, w: 32, h: 48 });
+    S.gapList.push({ x: base + GAP_X, w: GAP_W });
+    S.items.push({ type: 'coin', x: base + GAP_X + 10, y: GY - 56, taken: false });
+    S.items.push({ type: 'coin', x: base + GAP_X + 38, y: GY - 78, taken: false });
+    S.items.push({ type: 'coin', x: base + GAP_X + 66, y: GY - 56, taken: false });
+    S.items.push({ type: 'fire', x: base + 900, phase: base * 0.013 });
+    S.items.push({ type: 'turtle', x: base + 1200, dead: false });
+  }
+
+  function ensureCourse(){
+    while (S.courseEnd < S.worldX + 900){
+      spawnCycle(S.courseEnd);
+      S.courseEnd += CYCLE;
+    }
+  }
+
+  function resetWorld(){
+    S.worldX = 0; S.speed = 150; S.score = 0; S.coins = 0; S.stomps = 0;
+    S.p.y = GY - PH; S.p.vy = 0; S.p.onGround = true;
+    S.items = []; S.gapList = []; S.courseEnd = 200;
+    S.particles = []; S.shake = 0; S.coyote = 0; S.bufferT = -999;
+    S.reason = ''; S.t = 0;
+    ensureCourse();
+  }
+
+  // ---------------- 逻辑 ----------------
+  function nowMs(){ return performance.now(); }
+
+  function tryJump(){
+    if (S.p.onGround || S.coyote > 0){
+      S.p.vy = JUMP_V; S.p.onGround = false; S.coyote = 0;
+      beep(520, 0.09, 'square', 0.045); buzz();
+    } else {
+      S.bufferT = nowMs();
+    }
+  }
+
+  function releaseJump(){
+    if (S.p.vy < CUT_V) S.p.vy = CUT_V;
+  }
+
+  function dust(n){
+    for (var i = 0; i < n; i++){
+      S.particles.push({
+        x: S.worldX + PX + PW / 2 + (Math.random() - 0.5) * 18,
+        y: GY - 4 - Math.random() * 4,
+        s: 2 + Math.random() * 2,
+        vx: (Math.random() - 0.5) * 40,
+        vy: -20 - Math.random() * 30,
+        life: 0.45, max: 0.45
+      });
+    }
+  }
+
+  function die(reason){
+    if (S.mode !== 'playing') return;
+    S.mode = 'dying';
+    S.reason = reason;
+    S.shake = 10;
+    beep(140, 0.35, 'sawtooth', 0.07);
+    buzz();
+    clearTimeout(S.endTimer);
+    S.endTimer = setTimeout(showOver, 480);
+  }
+
+  function overlaps(a, b){
+    return a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+  }
+
+  function update(dt){
+    S.t += dt;
+    if (S.mode !== 'playing' && S.mode !== 'dying') {
+      if (S.shake > 0) S.shake = Math.max(0, S.shake - dt * 30);
+      return;
+    }
+
+    if (S.mode === 'playing'){
+      S.worldX += S.speed * dt;
+      S.speed = 150 + Math.min(150, (S.worldX / 2500) * 150);
+      ensureCourse();
+    }
+
+    // 物理
+    S.p.vy += GRAV * dt;
+    S.p.y += S.p.vy * dt;
+    if (S.coyote > 0) S.coyote -= dt;
+
+    // 地面与沟壑
+    var centerX = S.worldX + PX + PW / 2;
+    var overGap = false;
+    for (var g = 0; g < S.gapList.length; g++){
+      var gap = S.gapList[g];
+      if (centerX > gap.x && centerX < gap.x + gap.w){ overGap = true; break; }
+    }
+    var feet = S.p.y + PH;
+    if (!overGap && feet >= GY && S.p.vy >= 0){
+      if (!S.p.onGround){ dust(5); beep(300, 0.05, 'square', 0.03); }
+      S.p.y = GY - PH; S.p.vy = 0; S.p.onGround = true; S.coyote = 0.08;
+      if (nowMs() - S.bufferT < 120){
+        S.bufferT = -999;
+        S.p.vy = JUMP_V; S.p.onGround = false;
+        beep(520, 0.09, 'square', 0.045);
+      }
+    } else if (overGap && S.p.onGround){
+      S.p.onGround = false; S.coyote = 0.08;
+    } else if (S.p.y < GY - PH){
+      S.p.onGround = false;
+    }
+
+    if (S.p.y > H + 20) { die('坠入沟壑'); S.p.y = H + 20; }
+
+    // 障碍移动
+    for (var i = 0; i < S.items.length; i++){
+      var o = S.items[i];
+      if (o.type === 'turtle' && !o.dead && S.mode === 'playing') o.x -= 46 * dt;
+    }
+
+    // 玩家碰撞盒（缩小约 15%）
+    var pb = { x: S.worldX + PX + 3, y: S.p.y + 4, w: PW - 6, h: PH - 8 };
+
+    for (var j = 0; j < S.items.length; j++){
+      var it = S.items[j];
+      if (it.type === 'wall'){
+        if (overlaps(pb, { x: it.x, y: GY - it.h, w: it.w, h: it.h })) { die('撞击墙体'); break; }
+      } else if (it.type === 'fire'){
+        var fx = it.x + Math.sin(S.t * 2.4 + it.phase) * 16;
+        var fy = GY - 22 + Math.sin(S.t * 3.1 + it.phase) * 8;
+        if (overlaps(pb, { x: fx - 11, y: fy - 10, w: 22, h: 24 })) { die('撞上火球'); break; }
+      } else if (it.type === 'turtle' && !it.dead){
+        var tb = { x: it.x - 16, y: GY - 24, w: 30, h: 24 };
+        if (overlaps(pb, tb)){
+          if (S.p.vy > 0 && (S.p.y + PH) - (GY - 24) < 16){
+            it.dead = true; S.stomps++; S.p.vy = -300; S.p.onGround = false;
+            dust(4); beep(760, 0.1, 'square', 0.05); buzz();
+          } else {
+            die('撞上乌龟'); break;
+          }
+        }
+      } else if (it.type === 'coin' && !it.taken){
+        if (overlaps(pb, { x: it.x - 7, y: it.y - 9, w: 14, h: 18 })){
+          it.taken = true; S.coins++;
+          beep(980, 0.07, 'square', 0.04);
+        }
+      }
+    }
+
+    // 粒子
+    for (var k = S.particles.length - 1; k >= 0; k--){
+      var pt = S.particles[k];
+      pt.life -= dt;
+      pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += 120 * dt;
+      if (pt.life <= 0) S.particles.splice(k, 1);
+    }
+
+    if (S.shake > 0) S.shake = Math.max(0, S.shake - dt * 26);
+
+    // 清理与计分
+    S.items = S.items.filter(function(o){ return o.x > S.worldX - 160; });
+    S.gapList = S.gapList.filter(function(g){ return g.x + g.w > S.worldX - 160; });
+    S.score = Math.floor(S.worldX / 5) + S.coins * 10 + S.stomps * 50;
+    updateHud();
+  }
+
+  function updateHud(){
+    if (S.mode !== 'playing' && S.mode !== 'dying') return;
+    $('#hudScore').textContent = String(S.score);
+    $('#hudCoin').textContent = String(S.coins);
+  }
+
+  // ---------------- 主循环 ----------------
+  var last = 0;
+  function loop(ts){
+    if (!last) last = ts;
+    var dt = Math.min((ts - last) / 1000, 0.05);
+    last = ts;
+    if (S.mode === 'playing' || S.mode === 'dying') update(dt);
+    else if (S.shake > 0) { S.shake = Math.max(0, S.shake - dt * 26); S.t += dt; }
+    draw();
+    requestAnimationFrame(loop);
+  }
+
+  // ---------------- 页面切换 ----------------
+  function show(el, on){ el.classList.toggle('on', !!on); }
+
+  function showSplash(){
+    clearTimeout(S.tutTimer); clearTimeout(S.endTimer);
+    S.mode = 'splash';
+    resetWorld();
+    show($('#splash'), true); show($('#tutorial'), false);
+    show($('#pause'), false); show($('#over'), false); show($('#hud'), false);
+    $('#splashBest').textContent = String(best);
+    syncSoundBtn();
+    setPanelActive('splash');
+  }
+
+  function startGame(skipTutorial){
+    clearTimeout(S.tutTimer); clearTimeout(S.endTimer);
+    resetWorld();
+    show($('#splash'), false); show($('#over'), false); show($('#pause'), false);
+    show($('#hud'), true);
+    setPanelActive('game');
+    if (!skipTutorial && !seenTutorial){
+      S.mode = 'tutorial';
+      show($('#tutorial'), true);
+      S.tutTimer = setTimeout(beginPlay, 3000);
+    } else {
+      beginPlay();
+    }
+    $('#hudHint').classList.add('show');
+    setTimeout(function(){ $('#hudHint').classList.remove('show'); }, 2600);
+  }
+
+  function beginPlay(){
+    clearTimeout(S.tutTimer);
+    seenTutorial = true; store.set('ttdd_tut', '1');
+    show($('#tutorial'), false);
+    S.mode = 'playing';
+    last = 0;
+    setPanelActive('game');
+  }
+
+  function pauseGame(){
+    if (S.mode !== 'playing') return;
+    S.mode = 'paused';
+    show($('#pause'), true);
+    setPanelActive('pause');
+  }
+
+  function resumeGame(){
+    if (S.mode !== 'paused') return;
+    S.mode = 'playing';
+    show($('#pause'), false);
+    last = 0;
+    setPanelActive('game');
+  }
+
+  function showOver(){
+    if (S.mode === 'gameover' || S.mode === 'splash') return;
+    S.mode = 'gameover';
+    show($('#pause'), false);
+    var rec = false;
+    if (S.score > best){ best = S.score; store.set('ttdd_best', String(best)); rec = true; }
+    if (S.forceRecord) rec = true;
+    $('#ovReason').textContent = S.reason || '撞击障碍';
+    $('#ovScore').textContent = String(S.score);
+    $('#ovCoins').textContent = String(S.coins);
+    $('#ovStomp').textContent = String(S.stomps);
+    $('#ovBest').textContent = String(best);
+    $('#newRecord').classList.toggle('on', rec);
+    show($('#over'), true);
+    setPanelActive('over');
+  }
+
+  function shareResult(){
+    toast('已调起平台分享（原型演示）');
+  }
+
+  var toastTimer = 0;
+  function toast(msg){
+    var t = $('#toast');
+    t.textContent = msg;
+    t.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ t.classList.remove('on'); }, 1600);
+  }
+
+  // ---------------- 输入 ----------------
+  var app = $('#app');
+  app.addEventListener('pointerdown', function(e){
+    if (e.target.closest && e.target.closest('button')) return;
+    if (S.mode === 'tutorial'){ beginPlay(); return; }
+    if (S.mode === 'paused'){ resumeGame(); return; }
+    if (S.mode !== 'playing') return;
+    e.preventDefault();
+    tryJump();
+  });
+  app.addEventListener('pointerup', function(){ releaseJump(); });
+  app.addEventListener('pointercancel', function(){ releaseJump(); });
+
+  document.addEventListener('visibilitychange', function(){
+    if (document.hidden && S.mode === 'playing') pauseGame();
+  });
+
+  // ---------------- 绑定 ----------------
+  $('#startBtn').addEventListener('click', function(){ try{ beep(660, 0.08, 'square', 0.04); }catch(e){} startGame(false); });
+  $('#soundBtn').addEventListener('click', function(){
+    muted = !muted; store.set('ttdd_mute', muted ? '1' : '0');
+    syncSoundBtn(); $('#tglMute').checked = !muted;
+    if (!muted) beep(880, 0.08, 'square', 0.04);
+  });
+  $('#resumeBtn').addEventListener('click', function(e){ e.stopPropagation(); resumeGame(); });
+  $('#pauseBtn').addEventListener('click', function(e){ e.stopPropagation(); pauseGame(); });
+  $('#restartBtn').addEventListener('click', function(){ startGame(true); });
+  $('#shareBtn').addEventListener('click', shareResult);
+  $('#homeBtn').addEventListener('click', showSplash);
+
+  function syncSoundBtn(){
+    var b = $('#soundBtn');
+    b.textContent = muted ? '音效 OFF' : '音效 ON';
+    b.classList.toggle('on', !muted);
+  }
+
+  // ---------------- 控制台 ----------------
+  function setPanelActive(name){
+    var map = { splash: 'splash', game: 'game', pause: 'pause', over: 'over' };
+    var key = map[name] || name;
+    var btns = document.querySelectorAll('.pbtn');
+    for (var i = 0; i < btns.length; i++){
+      btns[i].classList.toggle('active', btns[i].getAttribute('data-goto') === key);
+    }
+  }
+
+  document.querySelectorAll('.pbtn').forEach(function(b){
+    b.addEventListener('click', function(){
+      var g = b.getAttribute('data-goto');
+      if (g === 'splash') showSplash();
+      else if (g === 'game') startGame(true);
+      else if (g === 'pause') { if (S.mode === 'splash' || S.mode === 'gameover') startGame(true); pauseGame(); }
+      else if (g === 'over') {
+        if (S.mode !== 'playing' && S.mode !== 'paused') startGame(true);
+        S.score = 1280; S.coins = 6; S.stomps = 2; S.reason = '撞击墙体';
+        S.mode = 'dying'; showOver();
+      }
+    });
+  });
+
+  $('#tglRecord').addEventListener('change', function(e){ S.forceRecord = e.target.checked; });
+  $('#tglSafe').addEventListener('change', function(e){ $('#safearea').classList.toggle('on', e.target.checked); });
+  $('#tglAnnot').addEventListener('change', function(e){ app.classList.toggle('annotate', e.target.checked); });
+  $('#tglMute').addEventListener('change', function(e){
+    muted = !e.target.checked; store.set('ttdd_mute', muted ? '1' : '0'); syncSoundBtn();
+  });
+
+  // ---------------- 启动 ----------------
+  $('#tglMute').checked = !muted;
+  resetWorld();
+  showSplash();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
