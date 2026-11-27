@@ -72,6 +72,7 @@
 | 技术方案与接口 | `specs/001-runner-core/plan.md`、`specs/001-runner-core/contracts/` |
 | 实施任务 | `specs/001-runner-core/tasks.md` |
 | 测试计划与验收记录 | `docs/test-plan.md`、`docs/evidence/` |
+| Git 协作规范 | `docs/git-conventions.md` |
 | 美术、音效、测试、上架规范 | `docs/`（按阶段生成） |
 
 ## 命令
@@ -85,6 +86,17 @@
 | 抖音预览 / 上传 | 抖音开发者工具 | 导入项目根目录（`project.config.json` 指向 `dist/`）；需已安装工具、有效登录与 App ID，当前环境未验证 |
 
 开发版专属：`?showcase=wall,gap,fireball,turtle` 可固定摆出障碍用于截图取证，仅 `__DEV__` 为真时生效，不进入正式包。
+
+## Git 规范
+
+完整规则见 `docs/git-conventions.md`，关键要点：
+
+- 主分支为 `main`，禁止直接推送与 force push；会话工作完成后通过合并进入 `main`。
+- 会话分支名与会话名**完全一致**，如本会话为 `v0.0.1` 则分支名就是 `v0.0.1`；子分支用 `<会话名>/<短描述>`，仅允许小写字母、数字、`.`、`-`、`/`。
+- 工作流：从最新 `main` 切出会话分支 → 在分支上提交 → 验收通过后 `git merge --no-ff` 回 `main` → 推送两个分支。
+- Commit 格式 `type(scope): subject`，type 取值：`feat`、`fix`、`UI`、`refactor`、`perf`、`test`、`docs`、`build`、`chore`、`revert`；一个提交只做一件事，提交前 `npm test` 必须通过。
+- 不提交生成产物（`dist/`、`node_modules/`、截图缓存等），见 `.gitignore`。
+- 本机 Git 全局代理可能失效导致推送失败，单次命令可用 `git -c http.https://github.com.proxy= -c http.proxy= -c https.proxy= push origin <分支>` 绕过，不要擅自修改用户全局配置。
 
 ## 变更纪律
 
